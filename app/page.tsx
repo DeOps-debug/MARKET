@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
-type Mode = "login" | "signup" | "reset";
+type Mode = "login" | "signup" | "reset" | "new-password";
 
 export default function Home() {
   const [mode, setMode] = useState<Mode>("signup");
@@ -17,6 +17,8 @@ export default function Home() {
   const supabase = createClient();
 
   useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("mode") === "new-password") setMode("new-password");
+    if (new URLSearchParams(window.location.search).get("authError") === "1") setMessage("Ссылка недействительна или устарела. Запросите новую.");
     supabase.auth.getUser().then(({ data }) => setUserEmail(data.user?.email ?? null));
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       setUserEmail(session?.user?.email ?? null);
@@ -29,7 +31,15 @@ export default function Home() {
     setBusy(true);
     setMessage("");
     try {
-      if (mode === "signup") {
+      if (mode === "new-password") {
+        const { error } = await supabase.auth.updateUser({ password });
+        if (error) throw error;
+        await supabase.auth.signOut();
+        setUserEmail(null);
+        setMode("login");
+        setPassword("");
+        setMessage("Пароль успешно изменён. Теперь войдите с новым паролем.");
+      } else if (mode === "signup") {
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
@@ -50,7 +60,7 @@ export default function Home() {
         setMessage("Вход выполнен.");
       } else {
         const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-          redirectTo: `${window.location.origin}/auth/callback?next=/`
+          redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent("/?mode=new-password")}`
         });
         if (error) throw error;
         setMessage("Если адрес зарегистрирован, на него придёт письмо со ссылкой для сброса пароля.");
@@ -94,20 +104,20 @@ export default function Home() {
           ) : (
             <>
               <div className="card-kicker">MARKET ID</div>
-              <h2>{mode === "signup" ? "Создать аккаунт" : mode === "login" ? "С возвращением" : "Восстановить пароль"}</h2>
-              <p className="muted">{mode === "signup" ? "Присоединяйтесь к MARKET — это бесплатно." : mode === "login" ? "Войдите, чтобы писать продавцам и публиковать объявления." : "Укажи почту — отправим ссылку для восстановления."}</p>
-              <div className="tabs">
+              <h2>{mode === "signup" ? "Создать аккаунт" : mode === "login" ? "С возвращением" : mode === "new-password" ? "Новый пароль" : "Восстановить пароль"}</h2>
+              <p className="muted">{mode === "signup" ? "Присоединяйтесь к MARKET — это бесплатно." : mode === "login" ? "Войдите, чтобы писать продавцам и публиковать объявления." : mode === "new-password" ? "Придумайте новый пароль для аккаунта." : "Укажи почту — отправим ссылку для восстановления."}</p>
+              {mode !== "new-password" && <div className="tabs">
                 <button className={mode === "signup" ? "tab active" : "tab"} onClick={() => {setMode("signup");setMessage("");}}>Регистрация</button>
                 <button className={mode === "login" ? "tab active" : "tab"} onClick={() => {setMode("login");setMessage("");}}>Вход</button>
-              </div>
+              </div>}
               <form onSubmit={submit}>
                 {mode === "signup" && <label>Как к вам обращаться<input value={displayName} onChange={e=>setDisplayName(e.target.value)} placeholder="Ваше имя" maxLength={80}/></label>}
                 <label>Электронная почта<input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@example.com"/></label>
-                {mode !== "reset" && <label>Пароль<input type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} required minLength={6} value={password} onChange={e=>setPassword(e.target.value)} placeholder="Не менее 6 символов"/></label>}
+                {mode !== "reset" && <label>{mode === "new-password" ? "Новый пароль" : "Пароль"}<input type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} required minLength={6} value={password} onChange={e=>setPassword(e.target.value)} placeholder="Не менее 6 символов"/></label>}
                 {mode === "login" && <button type="button" className="text-button" onClick={()=>{setMode("reset");setMessage("");}}>Забыли пароль?</button>}
-                <button className="primary" disabled={busy}>{busy ? "Подождите…" : mode === "signup" ? "Создать аккаунт" : mode === "login" ? "Войти" : "Отправить ссылку"}</button>
+                <button className="primary" disabled={busy}>{busy ? "Подождите…" : mode === "signup" ? "Создать аккаунт" : mode === "login" ? "Войти" : mode === "new-password" ? "Сохранить новый пароль" : "Отправить ссылку"}</button>
               </form>
-              {mode === "reset" && <button className="text-button back" onClick={()=>{setMode("login");setMessage("");}}>← Вернуться ко входу</button>}
+              {(mode === "reset" || mode === "new-password") && <button className="text-button back" onClick={()=>{setMode("login");setMessage("");}}>← Вернуться ко входу</button>}
               {message && <p className="feedback" role="status">{message}</p>}
               <p className="terms">Продолжая, вы соглашаетесь с правилами использования MARKET.</p>
             </>
