@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 type Mode = "login" | "signup" | "reset" | "new-password";
@@ -14,7 +14,7 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [userEmail, setUserEmail] = useState<string | null>(null);
 
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("mode") === "new-password") setMode("new-password");
@@ -24,7 +24,7 @@ export default function Home() {
       setUserEmail(session?.user?.email ?? null);
     });
     return () => listener.subscription.unsubscribe();
-  }, []);
+  }, [supabase]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -112,7 +112,7 @@ export default function Home() {
               </div>}
               <form onSubmit={submit}>
                 {mode === "signup" && <label>Как к вам обращаться<input value={displayName} onChange={e=>setDisplayName(e.target.value)} placeholder="Ваше имя" maxLength={80}/></label>}
-                <label>Электронная почта<input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@example.com"/></label>
+                {mode !== "new-password" && <label>Электронная почта<input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@example.com"/></label>}
                 {mode !== "reset" && <label>{mode === "new-password" ? "Новый пароль" : "Пароль"}<input type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} required minLength={6} value={password} onChange={e=>setPassword(e.target.value)} placeholder="Не менее 6 символов"/></label>}
                 {mode === "login" && <button type="button" className="text-button" onClick={()=>{setMode("reset");setMessage("");}}>Забыли пароль?</button>}
                 <button className="primary" disabled={busy}>{busy ? "Подождите…" : mode === "signup" ? "Создать аккаунт" : mode === "login" ? "Войти" : mode === "new-password" ? "Сохранить новый пароль" : "Отправить ссылку"}</button>
