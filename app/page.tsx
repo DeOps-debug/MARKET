@@ -163,10 +163,10 @@ export default function Home() {
         owner_id: userId,
         category_id: categoryId,
         title: title.trim(),
-        description: description.trim() || null,
+        description: description.trim(),
         price: listingType === "sale" ? Number(price) : null,
         currency: "RUB",
-        city: city.trim() || null,
+        city: city.trim() || "Не указан",
         listing_type: listingType,
         status: "pending"
       }).select("id").single();
