@@ -34,6 +34,7 @@ export default function Home() {
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [listings, setListings] = useState<Listing[]>([]);
   const [loadingListings, setLoadingListings] = useState(true);
@@ -100,6 +101,28 @@ export default function Home() {
   }, [supabase]);
 
   useEffect(() => { void loadMarketplace(); }, [loadMarketplace]);
+
+  useEffect(() => {
+    if (!userId) { setFavoriteIds([]); return; }
+    supabase.from("favorites").select("listing_id").eq("user_id", userId).then(({ data }) => setFavoriteIds((data ?? []).map((row) => row.listing_id)));
+  }, [supabase, userId]);
+
+  useEffect(() => {
+    if (userId && new URLSearchParams(window.location.search).get("create") === "1") setShowCreate(true);
+  }, [userId]);
+
+  async function toggleFavorite(listingId: string) {
+    if (!userId) { setMode("login"); setMessage("Войдите, чтобы добавлять объявления в избранное."); return; }
+    if (favoriteIds.includes(listingId)) {
+      const { error } = await supabase.from("favorites").delete().eq("listing_id", listingId).eq("user_id", userId);
+      if (!error) setFavoriteIds((current) => current.filter((id) => id !== listingId));
+      else setMessage(error.message);
+    } else {
+      const { error } = await supabase.from("favorites").insert({ user_id: userId, listing_id: listingId });
+      if (!error) setFavoriteIds((current) => [...current, listingId]);
+      else setMessage(error.message);
+    }
+  }
 
   async function submitAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -220,7 +243,7 @@ export default function Home() {
       <header className="market-header">
         <a className="brand" href="/">MARKET<span>.</span></a>
         <div className="header-actions">
-          {userEmail ? <><span className="user-email">{userEmail}</span>{isAdmin && <a className="quiet-button admin-link" href="/admin">Модерация</a>}<button className="quiet-button" onClick={logout} disabled={busy}>Выйти</button></> :
+          {userEmail ? <><span className="user-email">{userEmail}</span><a className="quiet-button admin-link" href="/account">Кабинет</a>{isAdmin && <a className="quiet-button admin-link" href="/admin">Модерация</a>}<button className="quiet-button" onClick={logout} disabled={busy}>Выйти</button></> :
             <button className="quiet-button" onClick={() => {setMode("login");setMessage("");}}>Войти</button>}
           <button className="primary small-primary" onClick={() => { if (!userId) { setMode("login"); setMessage("Войдите, чтобы разместить объявление."); } else { setShowCreate(true); setCreateMessage(""); } }}>＋ Разместить</button>
         </div>
