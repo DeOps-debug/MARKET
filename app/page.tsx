@@ -155,7 +155,9 @@ export default function Home() {
     event.preventDefault();
     if (!userId) { setCreateMessage("Сначала войдите в аккаунт."); return; }
     if (!categoryId) { setCreateMessage("Выберите категорию."); return; }
-    if (listingType === "sale" && (!price || Number(price) < 0)) { setCreateMessage("Укажите цену."); return; }
+    if (title.trim().length < 5) { setCreateMessage("Название должно содержать не менее 5 символов."); return; }
+    if (title.trim().length > 120) { setCreateMessage("Название должно быть не длиннее 120 символов."); return; }
+    if (listingType === "sale" && (!price || !Number.isFinite(Number(price)) || Number(price) < 0)) { setCreateMessage("Укажите корректную цену."); return; }
     setBusy(true);
     setCreateMessage("");
     try {
@@ -189,7 +191,13 @@ export default function Home() {
       setListingType("sale"); setShowCreate(false);
       await loadMarketplace();
     } catch (error) {
-      setCreateMessage(error instanceof Error ? error.message : "Не удалось создать объявление.");
+      console.error("MARKET create listing failed:", error);
+      if (error && typeof error === "object" && "message" in error) {
+        const err = error as { message?: string; details?: string; hint?: string; code?: string };
+        setCreateMessage([err.message, err.details, err.hint, err.code ? `Код: ${err.code}` : ""].filter(Boolean).join(" · "));
+      } else {
+        setCreateMessage(error instanceof Error ? error.message : "Не удалось создать объявление. Попробуйте ещё раз.");
+      }
     } finally { setBusy(false); }
   }
 
@@ -271,7 +279,7 @@ export default function Home() {
           <div className="modal-head"><div><div className="eyebrow">НОВОЕ ПРЕДЛОЖЕНИЕ</div><h2>Разместить объявление</h2></div><button className="close-button" onClick={() => setShowCreate(false)} aria-label="Закрыть">×</button></div>
           <form onSubmit={createListing}>
             <label>Тип объявления<select value={listingType} onChange={(e) => setListingType(e.target.value as "sale" | "exchange" | "free")}><option value="sale">Продажа</option><option value="exchange">Обмен</option><option value="free">Отдам бесплатно</option></select></label>
-            <label>Название<input required minLength={3} maxLength={100} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Например, Велосипед Stels"/></label>
+            <label>Название<input required minLength={5} maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Например, Велосипед Stels"/></label>
             <label>Категория<select required value={categoryId} onChange={(e) => setCategoryId(e.target.value)}><option value="">Выберите категорию</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
             {listingType === "sale" && <label>Цена, ₽<input type="number" min="0" step="1" required value={price} onChange={(e) => setPrice(e.target.value)} placeholder="0"/></label>}
             <label>Город<input maxLength={100} value={city} onChange={(e) => setCity(e.target.value)} placeholder="Например, Челябинск"/></label>
