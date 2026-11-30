@@ -93,7 +93,7 @@ export default function Home() {
           <div className="hero-points"><span>✓ Бесплатные объявления</span><span>✓ Прямое общение</span><span>✓ По всей России</span></div>
         </div>
         <section className="auth-card">
-          {userEmail ? (
+          {userEmail && mode !== "new-password" ? (
             <>
               <div className="card-kicker">ВАШ АККАУНТ</div>
               <h2>Вы вошли</h2>
