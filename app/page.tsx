@@ -17,6 +17,7 @@ type Listing = {
   city: string | null;
   listing_type: "sale" | "exchange" | "free";
   status: "draft" | "pending" | "published" | "rejected" | "archived" | "sold";
+  rejection_reason: string | null;
   created_at: string;
   images: string[];
 };
@@ -56,7 +57,7 @@ export default function Home() {
     const [categoryResult, listingResult] = await Promise.all([
       supabase.from("categories").select("id,name,slug").eq("is_active", true).order("sort_order"),
       userId
-        ? supabase.from("listings").select("id,owner_id,category_id,title,description,price,currency,city,listing_type,status,created_at").or(`status.eq.published,owner_id.eq.${userId}`).order("created_at", { ascending: false }).limit(80)
+        ? supabase.from("listings").select("id,owner_id,category_id,title,description,price,currency,city,listing_type,status,rejection_reason,created_at").or(`status.eq.published,owner_id.eq.${userId}`).order("created_at", { ascending: false }).limit(80)
         : supabase.from("listings").select("id,owner_id,category_id,title,description,price,currency,city,listing_type,status,created_at").eq("status", "published").order("created_at", { ascending: false }).limit(80)
     ]);
     if (!categoryResult.error) setCategories((categoryResult.data ?? []) as Category[]);
@@ -265,6 +266,7 @@ export default function Home() {
                 <div className="listing-category">{categoryName(item.category_id)} · {item.city || "Город не указан"}</div>
                 <h3>{item.title}</h3>
                 <p className="listing-description">{item.description || "Описание не добавлено"}</p>
+                {item.status === "rejected" && item.rejection_reason && <p className="rejection-note">Причина отказа: {item.rejection_reason}</p>}
                 <div className="listing-bottom">
                   <strong>{item.listing_type === "free" ? "Бесплатно" : item.listing_type === "exchange" ? "Обмен" : `${Number(item.price ?? 0).toLocaleString("ru-RU")} ₽`}</strong>
                   <span>{new Date(item.created_at).toLocaleDateString("ru-RU")}</span>
