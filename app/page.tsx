@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 
 type Mode = "login" | "signup" | "reset" | "new-password";
 type Category = { id: string; name: string; slug: string };
-type ListingImage = { id: string; storage_path: string; sort_order: number };
+type ListingImage = { id: string; listing_id: string; storage_path: string; sort_order: number };
 type Listing = {
   id: string;
   owner_id: string;
@@ -74,7 +74,7 @@ export default function Home() {
     }
     const next = rows.map((row) => ({
       ...row,
-      images: imageRows.filter((img: ListingImage & { listing_id: string }) => img.listing_id === row.id)
+      images: imageRows.filter((img) => img.listing_id === row.id)
         .map((img) => supabase.storage.from(BUCKET).getPublicUrl(img.storage_path).data.publicUrl)
     })) as Listing[];
     setListings(next);
