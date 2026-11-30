@@ -32,6 +32,7 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
   const [listings, setListings] = useState<Listing[]>([]);
   const [loadingListings, setLoadingListings] = useState(true);
@@ -87,10 +88,12 @@ export default function Home() {
     supabase.auth.getUser().then(({ data }) => {
       setUserEmail(data.user?.email ?? null);
       setUserId(data.user?.id ?? null);
+      setIsAdmin(data.user?.app_metadata?.role === "admin");
     });
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       setUserEmail(session?.user?.email ?? null);
       setUserId(session?.user?.id ?? null);
+      setIsAdmin(session?.user?.app_metadata?.role === "admin");
     });
     return () => listener.subscription.unsubscribe();
   }, [supabase]);
@@ -216,7 +219,7 @@ export default function Home() {
       <header className="market-header">
         <a className="brand" href="/">MARKET<span>.</span></a>
         <div className="header-actions">
-          {userEmail ? <><span className="user-email">{userEmail}</span><button className="quiet-button" onClick={logout} disabled={busy}>Выйти</button></> :
+          {userEmail ? <><span className="user-email">{userEmail}</span>{isAdmin && <a className="quiet-button admin-link" href="/admin">Модерация</a>}<button className="quiet-button" onClick={logout} disabled={busy}>Выйти</button></> :
             <button className="quiet-button" onClick={() => {setMode("login");setMessage("");}}>Войти</button>}
           <button className="primary small-primary" onClick={() => { if (!userId) { setMode("login"); setMessage("Войдите, чтобы разместить объявление."); } else { setShowCreate(true); setCreateMessage(""); } }}>＋ Разместить</button>
         </div>
